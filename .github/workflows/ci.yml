@@ -100,14 +100,17 @@ jobs:
   # requires a check, so GitHub's own auto-merge would not wait for them.
   dependabot-merge:
     needs: [check, web, macos-test, macos-build]
-    # Dependabot must be both the author and the last to push, so a commit
-    # someone adds to its branch waits for a person. Jobs skipped as
-    # unaffected are fine. A failed or cancelled one is not.
+    # Dependabot must be the author and the last to push, and its one commit
+    # must be the only one, so a commit someone adds waits for a person. Jobs
+    # skipped as unaffected are fine. A failed, cancelled or timed-out one is not.
     if: |-
-      !cancelled() && !failure()
+      !cancelled()
       && needs.check.result == 'success'
+      && !contains(needs.*.result, 'failure')
+      && !contains(needs.*.result, 'cancelled')
       && github.event.pull_request.user.login == 'dependabot[bot]'
       && github.actor == 'dependabot[bot]'
+      && github.event.pull_request.commits == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
